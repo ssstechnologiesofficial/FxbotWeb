@@ -510,12 +510,12 @@ class EmailService {
             <h3 style="color: #10b981; margin: 0 0 15px 0;">✓ Investment Activated</h3>
             <p style="margin: 5px 0;"><strong>Amount:</strong> $${depositData.amount}</p>
             <p style="margin: 5px 0;"><strong>Status:</strong> Approved & Active</p>
-            <p style="margin: 5px 0;"><strong>Investment Package:</strong> FS Income (6% Monthly)</p>
+            <p style="margin: 5px 0;"><strong>Investment Package:</strong> FS Income (10% Monthly)</p>
           </div>
 
           <p style="color: #6b7280; font-size: 16px; line-height: 1.5;">
             Your deposit has been successfully verified and your investment is now active. You'll start earning FS Income 
-            at 6% monthly, distributed daily over 22 weekdays at 11:59 PM IST.
+            at 10% monthly for up to 20 months (2x interest cap), distributed daily over 22 weekdays at 11:59 PM IST.
           </p>
 
           <div style="text-align: center; margin: 30px 0;">

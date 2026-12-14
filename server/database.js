@@ -192,7 +192,7 @@ const investmentSchema = new mongoose.Schema({
   },
   lockPeriod: {
     type: Number,
-    default: 17 // months
+    default: 20 // months
   },
   unlockDate: {
     type: Date
@@ -206,7 +206,7 @@ const investmentSchema = new mongoose.Schema({
   },
   dailyFsRate: {
     type: Number,
-    default: 0.002727 // 6% monthly / 22 days
+    default: 0.004545 // 10% monthly / 22 weekdays
   },
   isActive: {
     type: Boolean,

@@ -88,6 +88,8 @@ describe('transactional email contract', () => {
     assert.equal(messages[0].from.name, 'FXBOT System');
     assert.match(messages[0].html, /New Deposit Request/);
     assert.match(messages[1].html, /Deposit Approved/);
+    assert.match(messages[1].html, /FS Income \(10% Monthly\)/);
+    assert.match(messages[1].html, /10% monthly for up to 20 months/);
     assert.match(messages[2].html, /Unreadable receipt/);
     for (const message of messages) assert.equal(message.replyTo.email, 'replies@example.test');
   });

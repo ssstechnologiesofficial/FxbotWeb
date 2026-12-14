@@ -121,7 +121,7 @@ function ModernDashboard() {
     },
     {
       title: 'Credited Interest',
-      value: `6.00% ($${investmentSummary?.fsIncome ? investmentSummary.fsIncome.toFixed(2) : '0.00'})`,
+      value: `10.00% ($${investmentSummary?.fsIncome ? investmentSummary.fsIncome.toFixed(2) : '0.00'})`,
       icon: DollarSign,
       color: 'from-pink-500 to-pink-600',
       bgColor: 'rgba(249, 115, 22, 0.1)'
@@ -556,14 +556,14 @@ function ModernDashboard() {
                 color: '#6b7280', 
                 margin: '0 0 0.5rem 0' 
               }}>
-                6% Monthly ROI until 2x returns
+                10% Monthly ROI until 2x returns
               </p>
               <div style={{ 
                 fontSize: '0.75rem', 
                 color: '#059669',
                 fontWeight: '600'
               }}>
-                Minimum: $100 • Duration: ~17 months
+                Minimum: $100 • Duration: 20 months
               </div>
             </div>
           </div>

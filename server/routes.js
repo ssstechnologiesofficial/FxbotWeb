@@ -42,9 +42,9 @@ export async function registerRoutes(app) {
           id: 1,
           name: "FS Income (FixSix)",
           type: "fixed",
-          return: "6% Monthly until 2x",
+          return: "10% Monthly until 2x",
           minimum: 100,
-          duration: "~17 months"
+          duration: "20 months"
         },
         {
           id: 2,
@@ -628,7 +628,7 @@ export async function registerRoutes(app) {
             $inc: { totalInvestmentAmount: deposit.amount }
           });
           
-          // Create individual Investment record for this deposit (17-month lock with 6% monthly returns)
+          // Create individual Investment record for this deposit (20-month lock with 10% monthly returns)
           await InvestmentService.processInvestment(deposit.userId, deposit.amount, 'fs_income');
           
           // Create transaction record

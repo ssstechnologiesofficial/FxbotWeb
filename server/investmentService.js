@@ -2,6 +2,45 @@ import mongoose from 'mongoose';
 import { User, Investment, Transaction } from './database.js';
 import { referralService } from './referralService.js';
 
+export const FIXSIX_MONTHLY_RATE = 0.10;
+export const FIXSIX_WEEKDAYS_PER_MONTH = 22;
+export const FIXSIX_DAILY_RATE = Number((FIXSIX_MONTHLY_RATE / FIXSIX_WEEKDAYS_PER_MONTH).toFixed(6));
+export const FIXSIX_LOCK_MONTHS = 20;
+export const FIXSIX_RETURN_MULTIPLIER = 2;
+
+export function createFixSixUnlockDate(fromDate = new Date()) {
+  const unlockDate = new Date(fromDate.getTime());
+  unlockDate.setMonth(unlockDate.getMonth() + FIXSIX_LOCK_MONTHS);
+  return unlockDate;
+}
+
+export function calculateDailyFSIncomePayout(investment) {
+  const remaining = Number(investment.remainingReturns || 0);
+  const currentTotal = Number(investment.totalReturns || 0);
+
+  if (remaining <= 0) {
+    return {
+      creditAmount: 0,
+      nextRemainingReturns: 0,
+      nextTotalReturns: currentTotal,
+      completed: true
+    };
+  }
+
+  const rate = Number(investment.dailyFsRate) || FIXSIX_DAILY_RATE;
+  const scheduledDaily = Number((Number(investment.amount) * rate).toFixed(6));
+  const creditAmount = Number(Math.min(scheduledDaily, remaining).toFixed(6));
+  const nextRemainingReturns = Number(Math.max(0, remaining - creditAmount).toFixed(6));
+  const nextTotalReturns = Number((currentTotal + creditAmount).toFixed(6));
+
+  return {
+    creditAmount,
+    nextRemainingReturns,
+    nextTotalReturns,
+    completed: nextRemainingReturns <= 0
+  };
+}
+
 export class InvestmentService {
   
   // Process a new investment (from confirmed deposit)
@@ -15,16 +54,17 @@ export class InvestmentService {
         session = await mongoose.startSession();
         session.startTransaction();
 
-        // Create investment record
-        const unlockDate = new Date();
-        unlockDate.setMonth(unlockDate.getMonth() + 17); // Lock for 17 months
+        // Create investment record (20-month lock with 10% monthly returns until 2x withdrawable interest)
+        const unlockDate = createFixSixUnlockDate();
         
         const investment = new Investment({
           userId,
           amount,
           packageType,
+          lockPeriod: FIXSIX_LOCK_MONTHS,
           unlockDate,
-          remainingReturns: amount * 2 // 2x return over 17 months
+          remainingReturns: amount * FIXSIX_RETURN_MULTIPLIER,
+          dailyFsRate: FIXSIX_DAILY_RATE
         });
         
         await investment.save({ session });
@@ -293,16 +333,17 @@ export class InvestmentService {
       let creditsGiven = 0;
 
       for (const investment of activeInvestments) {
-        // Calculate daily FS Income: 6% monthly ÷ 22 weekdays = 0.002727% daily
-        const dailyAmount = investment.amount * 0.002727; // 6% monthly ÷ 22 weekdays
-        
-        if (investment.remainingReturns >= dailyAmount) {
+        // Calculate daily FS Income: 10% monthly ÷ 22 weekdays = 0.004545 daily, clamped to remaining 2x interest cap
+        const payout = calculateDailyFSIncomePayout(investment);
+        const dailyAmount = payout.creditAmount;
+
+        if (dailyAmount > 0) {
           // Update investment remaining returns
-          investment.remainingReturns -= dailyAmount;
-          investment.totalReturns += dailyAmount;
+          investment.remainingReturns = payout.nextRemainingReturns;
+          investment.totalReturns = payout.nextTotalReturns;
           
-          // Check if investment completed (reached 2x returns after 17 months)
-          if (investment.remainingReturns <= 0) {
+          // Check if investment completed (reached 2x withdrawable interest cap)
+          if (payout.completed) {
             investment.status = 'completed';
             investment.isActive = false;
           }
@@ -323,7 +364,7 @@ export class InvestmentService {
             investment.userId._id,
             'fs_income',
             dailyAmount,
-            `Daily FS Income from $${investment.amount} investment (17-month lock)`,
+            `Daily FS Income from $${investment.amount} investment (20-month lock)`,
             'completed',
             investment._id
           );

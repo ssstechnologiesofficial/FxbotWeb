@@ -3,15 +3,15 @@ export default function InvestmentPackages() {
   const packages = [
     {
       name: "FS Income (FixSix)",
-      badge: "6% Monthly",
+      badge: "10% Monthly",
       color: "gold",
       details: {
         minimum: "$100",
-        return: "6% Monthly until 2x",
-        duration: "~17 months",
+        return: "10% Monthly until 2x",
+        duration: "20 months",
         payout: "Monthly"
       },
-      description: "Earn a fixed 6% monthly return on your invested capital until your investment doubles (2x). Backed by company reserves and trading profits.",
+      description: "Earn a fixed 10% monthly return on your invested capital for 20 months until your withdrawable interest reaches 2x. Backed by company reserves and trading profits.",
       buttonClass: "btn btn-primary gradient-gold"
     },
     {

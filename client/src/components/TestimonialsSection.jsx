@@ -9,7 +9,7 @@ export default function TestimonialsSection() {
     },
     {
       name: "Sarah Johnson",
-      review: "The FS Income plan is exactly what I needed - reliable 6% monthly returns. The team's expertise in forex trading really shows in the results.",
+      review: "The FS Income plan is exactly what I needed - reliable 10% monthly returns. The team's expertise in forex trading really shows in the results.",
       image: "https://images.unsplash.com/photo-1494790108755-2616c5e94cfa?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100"
     },
     {
