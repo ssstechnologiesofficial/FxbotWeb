@@ -11,7 +11,8 @@
     "start": "node start.js",
     "verify:mongodb": "node scripts/verify-mongodb-connection.mjs",
     "seed:mongodb-test": "node scripts/seed-mongodb-test.mjs",
-    "cleanup:das": "node scripts/remove-das-data.mjs"
+    "cleanup:das": "node scripts/remove-das-data.mjs",
+    "reset:fresh-start": "node scripts/reset-production-fresh-start.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.22.0",
