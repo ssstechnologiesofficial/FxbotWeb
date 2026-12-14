@@ -1,4 +1,4 @@
-import connectDB, { User, Contact, Newsletter, Deposit } from './database.js';
+import connectDB, { User, Contact, Newsletter, Deposit, Withdrawal } from './database.js';
 import bcrypt from 'bcryptjs';
 
 // MongoDB Storage implementation
@@ -177,6 +177,18 @@ class MongoStorage {
       return await Deposit.findByIdAndUpdate(depositId, { ...updates, updatedAt: new Date() }, { new: true });
     } catch (error) {
       console.error('Error updating deposit status:', error);
+      throw error;
+    }
+  }
+
+  // Withdrawal methods
+  async getWithdrawalsByUserId(userId) {
+    try {
+      return await Withdrawal.find({ userId })
+        .sort({ createdAt: -1 })
+        .lean();
+    } catch (error) {
+      console.error('Error fetching user withdrawals:', error);
       throw error;
     }
   }

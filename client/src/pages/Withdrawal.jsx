@@ -1,8 +1,43 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import ModernSidebar from '../components/ModernSidebar';
-import { CheckCircle, AlertCircle, Lock, ArrowLeft, DollarSign, Shield, Mail } from 'lucide-react';
+import { CheckCircle, AlertCircle, ArrowLeft, DollarSign, Shield, Mail, Clock } from 'lucide-react';
 import { trackEvent } from '../lib/analytics';
+
+const getWithdrawalStatusMeta = (status) => {
+  switch (status) {
+    case 'approved':
+      return { label: 'Approved', backgroundColor: '#dcfce7', color: '#166534' };
+    case 'completed':
+      return { label: 'Completed', backgroundColor: '#dcfce7', color: '#166534' };
+    case 'rejected':
+      return { label: 'Rejected', backgroundColor: '#fef2f2', color: '#dc2626' };
+    case 'pending_admin':
+      return { label: 'Pending Approval', backgroundColor: '#fef3c7', color: '#b45309' };
+    case 'pending_otp':
+      return { label: 'Awaiting OTP', backgroundColor: '#f3f4f6', color: '#4b5563' };
+    default:
+      return { label: status || 'Unknown', backgroundColor: '#f3f4f6', color: '#4b5563' };
+  }
+};
+
+const formatCurrency = (value) => {
+  const num = Number(value);
+  return Number.isFinite(num) ? `$${num.toFixed(2)}` : '$0.00';
+};
+
+const formatWithdrawalDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
 
 export default function Withdrawal() {
   const [user, setUser] = useState(null);
@@ -25,6 +60,31 @@ export default function Withdrawal() {
   const [message, setMessage] = useState('');
   const [walletBalance, setWalletBalance] = useState(0);
 
+  // Withdrawal history
+  const [withdrawals, setWithdrawals] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState('');
+
+  const fetchWithdrawals = useCallback(async (token) => {
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const response = await axios.get('/api/withdrawals', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setWithdrawals(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      if (error.response?.status === 401) {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+        return;
+      }
+      setHistoryError(error.response?.data?.error || 'Failed to load withdrawal history');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -36,7 +96,8 @@ export default function Withdrawal() {
 
         const [userResponse, summaryResponse] = await Promise.all([
           axios.get('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('/api/user/investment-summary', { headers: { Authorization: `Bearer ${token}` } })
+          axios.get('/api/user/investment-summary', { headers: { Authorization: `Bearer ${token}` } }),
+          fetchWithdrawals(token)
         ]);
         
         setUser(userResponse.data);
@@ -52,7 +113,7 @@ export default function Withdrawal() {
     };
 
     fetchData();
-  }, []);
+  }, [fetchWithdrawals]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -97,6 +158,7 @@ export default function Withdrawal() {
         setWithdrawalDetails(response.data.withdrawalDetails);
         setMessage(response.data.message);
         setStep(2);
+        fetchWithdrawals(token);
       }
     } catch (error) {
       setErrors({ general: error.response?.data?.error || 'Failed to submit withdrawal request' });
@@ -129,6 +191,7 @@ export default function Withdrawal() {
         trackEvent('withdrawal_verified');
         setMessage(response.data.message);
         setStep(3);
+        fetchWithdrawals(token);
       }
     } catch (error) {
       setErrors({ otp: error.response?.data?.error || 'Failed to verify OTP' });
@@ -544,7 +607,7 @@ export default function Withdrawal() {
                   <li>Admin will review your withdrawal request</li>
                   <li>You'll receive an email with the decision</li>
                   <li>If approved, funds will be processed within 24-48 hours</li>
-                  <li>Track your request in the Transaction History</li>
+                  <li>Track your request in your Withdrawal History below</li>
                 </ul>
               </div>
 
@@ -582,6 +645,132 @@ export default function Withdrawal() {
               <span style={{ color: '#0369a1', fontSize: '0.875rem' }}>{message}</span>
             </div>
           )}
+        </div>
+
+        {/* Withdrawal History */}
+        <div style={{ maxWidth: '900px', margin: '2.5rem auto 0' }}>
+          <div style={{
+            backgroundColor: 'white',
+            border: '1px solid #e5e7eb',
+            borderRadius: '0.5rem',
+            padding: '1.5rem'
+          }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '1rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Clock size={20} style={{ color: '#3b82f6' }} />
+                <h2 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#111827', margin: 0 }}>
+                  Withdrawal History
+                </h2>
+              </div>
+              <span style={{ fontSize: '0.875rem', color: '#6b7280' }}>
+                {withdrawals.length} {withdrawals.length === 1 ? 'request' : 'requests'}
+              </span>
+            </div>
+
+            {historyError && (
+              <div style={{
+                backgroundColor: '#fef2f2',
+                border: '1px solid #fecaca',
+                borderRadius: '0.375rem',
+                padding: '0.875rem 1rem',
+                marginBottom: '1rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem'
+              }}>
+                <AlertCircle size={18} style={{ color: '#ef4444' }} />
+                <span style={{ color: '#dc2626', fontSize: '0.875rem' }}>{historyError}</span>
+              </div>
+            )}
+
+            {historyLoading ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#6b7280', fontSize: '0.875rem' }}>
+                Loading withdrawal history...
+              </div>
+            ) : withdrawals.length === 0 ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#6b7280', fontSize: '0.875rem' }}>
+                No withdrawal requests yet.
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#f9fafb' }}>
+                      <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600', color: '#374151', borderBottom: '1px solid #e5e7eb' }}>
+                        Date
+                      </th>
+                      <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600', color: '#374151', borderBottom: '1px solid #e5e7eb' }}>
+                        Amount
+                      </th>
+                      <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600', color: '#374151', borderBottom: '1px solid #e5e7eb' }}>
+                        Method
+                      </th>
+                      <th style={{ padding: '0.75rem', textAlign: 'left', fontWeight: '600', color: '#374151', borderBottom: '1px solid #e5e7eb' }}>
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {withdrawals.map((withdrawal, index) => {
+                      const statusMeta = getWithdrawalStatusMeta(withdrawal.status);
+                      const netAmount = withdrawal.netAmount ?? withdrawal.amount;
+                      return (
+                        <tr
+                          key={withdrawal._id || index}
+                          style={{ backgroundColor: index % 2 === 0 ? '#ffffff' : '#f9fafb' }}
+                        >
+                          <td style={{ padding: '0.75rem', borderBottom: '1px solid #e5e7eb', color: '#374151', whiteSpace: 'nowrap' }}>
+                            {formatWithdrawalDate(withdrawal.createdAt)}
+                          </td>
+                          <td style={{ padding: '0.75rem', borderBottom: '1px solid #e5e7eb' }}>
+                            <div style={{ fontWeight: '600', color: '#111827' }}>
+                              {formatCurrency(withdrawal.requestedAmount ?? netAmount)}
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: '#059669' }}>
+                              Net: {formatCurrency(netAmount)}
+                            </div>
+                          </td>
+                          <td style={{ padding: '0.75rem', borderBottom: '1px solid #e5e7eb' }}>
+                            <div style={{ fontWeight: '500', color: '#111827' }}>
+                              {withdrawal.method || 'USDT BEP-20'}
+                            </div>
+                            {withdrawal.walletAddress && (
+                              <div style={{ fontSize: '0.75rem', color: '#6b7280', wordBreak: 'break-all' }}>
+                                {withdrawal.walletAddress}
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ padding: '0.75rem', borderBottom: '1px solid #e5e7eb' }}>
+                            <span style={{
+                              display: 'inline-block',
+                              padding: '0.25rem 0.625rem',
+                              borderRadius: '9999px',
+                              fontSize: '0.75rem',
+                              fontWeight: '600',
+                              backgroundColor: statusMeta.backgroundColor,
+                              color: statusMeta.color
+                            }}>
+                              {statusMeta.label}
+                            </span>
+                            {withdrawal.adminNotes && (
+                              <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '0.25rem' }}>
+                                Note: {withdrawal.adminNotes}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       </main>
     </div>

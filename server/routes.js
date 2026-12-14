@@ -4,6 +4,7 @@ import { getStorage } from "./storage.js";
 import { generateToken, authenticateToken, requireAdmin } from "./auth.js";
 import { createLoginHandler, createUpdateUserStatusHandler } from "./userAccessControl.js";
 import { validateWithdrawalRequest } from "./withdrawalValidation.js";
+import { createGetUserWithdrawalsHandler } from "./withdrawalHistory.js";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage.js";
 import { InvestmentService } from "./investmentService.js";
 import { SchedulerService } from "./scheduler.js";
@@ -794,16 +795,7 @@ export async function registerRoutes(app) {
   });
 
   // Get user withdrawals
-  app.get("/api/withdrawals", authenticateToken, async (req, res) => {
-    try {
-      // For demo, return empty array
-      // In real app, fetch from withdrawals collection
-      res.json([]);
-    } catch (error) {
-      console.error("Get withdrawals error:", error);
-      res.status(500).json({ error: "Failed to fetch withdrawals" });
-    }
-  });
+  app.get("/api/withdrawals", authenticateToken, createGetUserWithdrawalsHandler({ storage }));
 
   // Admin endpoints
   app.get("/api/admin/users", authenticateToken, requireAdmin, async (req, res) => {
