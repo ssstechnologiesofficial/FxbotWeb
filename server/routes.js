@@ -50,7 +50,7 @@ export async function registerRoutes(app) {
           id: 2,
           name: "SmartLine Income",
           type: "affiliate",
-          levels: 5,
+          levels: 7,
           commission: "1.5% to 0.25%"
         },
         {

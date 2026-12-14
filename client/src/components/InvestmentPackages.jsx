@@ -16,16 +16,18 @@ export default function InvestmentPackages() {
     },
     {
       name: "SmartLine Income",
-      badge: "5 Levels",
+      badge: "7 Levels",
       color: "blue-custom",
       levels: [
-        { level: 1, percentage: "1.5%" },
-        { level: 2, percentage: "1.0%" },
-        { level: 3, percentage: "0.75%" },
-        { level: 4, percentage: "0.50%" },
-        { level: 5, percentage: "0.25%" }
+        { level: 1, percentage: "1.5%", requiredDirects: 1 },
+        { level: 2, percentage: "1%", requiredDirects: 2 },
+        { level: 3, percentage: "0.75%", requiredDirects: 3 },
+        { level: 4, percentage: "0.50%", requiredDirects: 4 },
+        { level: 5, percentage: "0.25%", requiredDirects: 5 },
+        { level: 6, percentage: "0.25%", requiredDirects: 5 },
+        { level: 7, percentage: "0.25%", requiredDirects: 5 }
       ],
-      description: "Multi-level affiliate income distribution plan to reward partners for expanding our investor community across 5 levels.",
+      description: "We offer a 7-Level Affiliate Income Distribution Plan to reward partners for expanding our investor community. Affiliates earn commissions based on the investments made by their direct and indirect referrals across 7 levels.",
       buttonClass: "btn btn-primary"
     },
     {
@@ -92,16 +94,51 @@ export default function InvestmentPackages() {
                   </div>
                 ))}
                 
-                {pkg.levels && pkg.levels.map((level) => (
-                  <div key={level.level} className="flex justify-between">
-                    <span className="text-secondary">Level {level.level}:</span>
-                    <span className="font-semibold" style={{
-                      color: level.level === 1 && pkg.color === 'blue-custom' ? '#3b82f6' : 'inherit'
-                    }}>
-                      {level.percentage}
-                    </span>
+                {pkg.levels && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 1fr 1fr',
+                        paddingBottom: '0.5rem',
+                        borderBottom: '1px solid rgba(59, 130, 246, 0.2)',
+                        fontSize: '0.75rem',
+                        fontWeight: '600',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em'
+                      }}
+                    >
+                      <span className="text-secondary">Level</span>
+                      <span className="text-secondary" style={{ textAlign: 'center' }}>Income (%)</span>
+                      <span className="text-secondary" style={{ textAlign: 'right' }}>Directs</span>
+                    </div>
+                    {pkg.levels.map((level) => (
+                      <div
+                        key={level.level}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr 1fr',
+                          alignItems: 'center',
+                          fontSize: '0.9375rem'
+                        }}
+                      >
+                        <span className="text-secondary">Level {level.level}</span>
+                        <span
+                          className="font-semibold"
+                          style={{
+                            textAlign: 'center',
+                            color: level.level === 1 && pkg.color === 'blue-custom' ? '#3b82f6' : 'inherit'
+                          }}
+                        >
+                          {level.percentage}
+                        </span>
+                        <span className="font-semibold" style={{ textAlign: 'right' }}>
+                          {level.requiredDirects}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
                 
                 {pkg.example && (
                   <div className="p-3 rounded" style={{
