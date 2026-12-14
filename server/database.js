@@ -1,4 +1,10 @@
 import mongoose from 'mongoose';
+import {
+  MIN_WITHDRAWAL_AMOUNT,
+  MIN_WITHDRAWAL_NET_AMOUNT,
+  ALLOWED_WITHDRAWAL_METHOD,
+  ALLOWED_WITHDRAWAL_METHODS
+} from './withdrawalValidation.js';
 
 let isConnected = false;
 
@@ -283,10 +289,15 @@ const depositSchema = new mongoose.Schema({
 // Withdrawal Schema
 const withdrawalSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  amount: { type: Number, required: true, min: 15 },
-  requestedAmount: { type: Number, required: true }, // Original amount before service charge
+  amount: { type: Number, required: true, min: MIN_WITHDRAWAL_NET_AMOUNT },
+  requestedAmount: { type: Number, required: true, min: MIN_WITHDRAWAL_AMOUNT }, // Original amount before service charge
   serviceCharge: { type: Number, required: true }, // 5% service charge
-  method: { type: String, required: true },
+  method: {
+    type: String,
+    required: true,
+    enum: ALLOWED_WITHDRAWAL_METHODS,
+    default: ALLOWED_WITHDRAWAL_METHOD
+  },
   walletAddress: { type: String, required: true },
   status: { 
     type: String, 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getStorage } from "./storage.js";
 import { generateToken, authenticateToken, requireAdmin } from "./auth.js";
 import { createLoginHandler, createUpdateUserStatusHandler } from "./userAccessControl.js";
+import { validateWithdrawalRequest } from "./withdrawalValidation.js";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage.js";
 import { InvestmentService } from "./investmentService.js";
 import { SchedulerService } from "./scheduler.js";
@@ -647,18 +648,15 @@ export async function registerRoutes(app) {
   // Submit withdrawal request (Step 1 - Initial request)
   app.post("/api/withdrawal", authenticateToken, async (req, res) => {
     try {
-      const { amount, method, walletAddress } = req.body;
       const { Withdrawal, User, OTP } = await import('./database.js');
       const { emailService } = await import('./emailService.js');
-      
-      // Validation
-      if (!amount || amount < 15) {
-        return res.status(400).json({ error: "Minimum withdrawal amount is $15" });
+
+      const validation = validateWithdrawalRequest(req.body);
+      if (!validation.ok) {
+        return res.status(400).json({ error: validation.error });
       }
 
-      if (!method || !walletAddress) {
-        return res.status(400).json({ error: "Method and wallet address are required" });
-      }
+      const { amount, serviceCharge, netAmount, method, walletAddress } = validation;
 
       const userId = req.userId;
       const user = await User.findById(userId);
@@ -675,10 +673,6 @@ export async function registerRoutes(app) {
       if (availableBalance < amount) {
         return res.status(400).json({ error: `Insufficient balance. Available: $${availableBalance.toFixed(2)}` });
       }
-
-      // Calculate service charge (5%)
-      const serviceCharge = amount * 0.05;
-      const netAmount = amount - serviceCharge;
 
       // Create withdrawal request
       const withdrawal = new Withdrawal({

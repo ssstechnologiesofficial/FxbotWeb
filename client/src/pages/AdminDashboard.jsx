@@ -1322,7 +1322,7 @@ export default function AdminDashboard() {
                               }}>
                                 <div>
                                   <div style={{ fontWeight: '500',color: '#000000' }}>
-                                    {withdrawal.method}
+                                    {withdrawal.method || 'USDT BEP-20'}
                                   </div>
                                   <div style={{ 
                                     color: '#6b7280', 

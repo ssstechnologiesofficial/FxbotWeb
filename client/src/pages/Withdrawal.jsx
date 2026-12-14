@@ -56,16 +56,15 @@ export default function Withdrawal() {
 
   const validateForm = () => {
     const newErrors = {};
+    const parsedAmount = parseFloat(amount);
     
-    if (!amount || parseFloat(amount) < 15) {
-      newErrors.amount = 'Minimum withdrawal amount is $15';
-    }
-    
-    if (parseFloat(amount) > walletBalance) {
+    if (!amount || Number.isNaN(parsedAmount) || parsedAmount < 10) {
+      newErrors.amount = 'Minimum withdrawal amount is $10';
+    } else if (parsedAmount > walletBalance) {
       newErrors.amount = `Insufficient balance. Available: $${walletBalance.toFixed(2)}`;
     }
     
-    if (!walletAddress) {
+    if (!walletAddress.trim()) {
       newErrors.walletAddress = 'Wallet address is required';
     }
     
@@ -257,11 +256,11 @@ export default function Withdrawal() {
                 {/* Amount Input */}
                 <div style={{ marginBottom: '1.5rem' }}>
                   <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
-                    Withdrawal Amount (Minimum $15)
+                    Withdrawal Amount (Minimum $10)
                   </label>
                   <input
                     type="number"
-                    min="15"
+                    min="10"
                     step="0.01"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
@@ -421,6 +420,10 @@ export default function Withdrawal() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
                       <span>Service Charge (5%):</span>
                       <span>-${withdrawalDetails.serviceCharge.toFixed(2)}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                      <span>Withdrawal Method:</span>
+                      <span>{withdrawalDetails.method}</span>
                     </div>
                     <hr style={{ border: 'none', borderTop: '1px solid #d1d5db', margin: '0.5rem 0' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600', color: '#374151' }}>
