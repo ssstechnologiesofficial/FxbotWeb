@@ -26,6 +26,8 @@ export default function AdminDashboard() {
   const [kycSubmissions, setKycSubmissions] = useState([]);
   const [userHistory, setUserHistory] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [updatingUserId, setUpdatingUserId] = useState(null);
+  const [userActionFeedback, setUserActionFeedback] = useState(null);
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalDeposits: 0,
@@ -115,6 +117,55 @@ export default function AdminDashboard() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     window.location.href = '/';
+  };
+
+  const handleToggleUserStatus = async (targetUser) => {
+    if (!targetUser || targetUser.role === 'admin') {
+      return;
+    }
+
+    const isCurrentlyActive = targetUser.isActive !== false;
+    const nextIsActive = !isCurrentlyActive;
+    const displayName = `${targetUser.firstName || ''} ${targetUser.lastName || ''}`.trim() || targetUser.email || 'this user';
+    const actionLabel = nextIsActive ? 'unblock' : 'block';
+
+    if (!window.confirm(`Are you sure you want to ${actionLabel} login access for ${displayName}?`)) {
+      return;
+    }
+
+    setUpdatingUserId(targetUser._id);
+    setUserActionFeedback(null);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.patch(
+        `/api/admin/users/${targetUser._id}/status`,
+        { isActive: nextIsActive },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      const usersResponse = await axios.get('/api/admin/users', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setUsers(usersResponse.data);
+      setStats((prev) => ({
+        ...prev,
+        totalUsers: usersResponse.data.length
+      }));
+
+      setUserActionFeedback({
+        type: 'success',
+        message: response.data?.message || `User ${actionLabel}ed successfully.`
+      });
+    } catch (error) {
+      console.error(`Error trying to ${actionLabel} user:`, error);
+      setUserActionFeedback({
+        type: 'error',
+        message: error.response?.data?.error || `Failed to ${actionLabel} user. Please try again.`
+      });
+    } finally {
+      setUpdatingUserId(null);
+    }
   };
 
   // KYC Management Functions
@@ -479,6 +530,42 @@ export default function AdminDashboard() {
                   }}>
                     User Management
                   </h3>
+
+                  {userActionFeedback && (
+                    <div
+                      role="status"
+                      style={{
+                        marginBottom: '1rem',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '0.375rem',
+                        fontSize: '0.875rem',
+                        fontWeight: '500',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: userActionFeedback.type === 'success' ? '#dcfce7' : '#fef2f2',
+                        color: userActionFeedback.type === 'success' ? '#166534' : '#dc2626',
+                        border: `1px solid ${userActionFeedback.type === 'success' ? '#bbf7d0' : '#fecaca'}`
+                      }}
+                    >
+                      <span>{userActionFeedback.message}</span>
+                      <button
+                        type="button"
+                        onClick={() => setUserActionFeedback(null)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'inherit',
+                          cursor: 'pointer',
+                          fontWeight: '600',
+                          marginLeft: '1rem'
+                        }}
+                        aria-label="Dismiss message"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
                   
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{
@@ -530,12 +617,26 @@ export default function AdminDashboard() {
                             color: '#374151',
                             borderBottom: '1px solid #e5e7eb'
                           }}>Joined</th>
+                          <th style={{
+                            padding: '0.75rem',
+                            textAlign: 'left',
+                            fontWeight: '600',
+                            color: '#374151',
+                            borderBottom: '1px solid #e5e7eb'
+                          }}>Status</th>
+                          <th style={{
+                            padding: '0.75rem',
+                            textAlign: 'left',
+                            fontWeight: '600',
+                            color: '#374151',
+                            borderBottom: '1px solid #e5e7eb'
+                          }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {users.length === 0 ? (
                           <tr>
-                            <td colSpan="6" style={{
+                            <td colSpan="8" style={{
                               padding: '2rem',
                               textAlign: 'center',
                               color: '#6b7280'
@@ -544,60 +645,118 @@ export default function AdminDashboard() {
                             </td>
                           </tr>
                         ) : (
-                          users.map((userData, index) => (
-                            <tr key={userData._id} style={{
-                              backgroundColor: index % 2 === 0 ? '#ffffff' : '#f9fafb'
-                            }}>
-                              <td style={{
-                                padding: '0.75rem',
-                                borderBottom: '1px solid #e5e7eb',
-                                color: '#000000'
+                          users.map((userData, index) => {
+                            const isUserActive = userData.isActive !== false;
+                            const isAdminAccount = userData.role === 'admin';
+                            const isUpdating = updatingUserId === userData._id;
+
+                            return (
+                              <tr key={userData._id} style={{
+                                backgroundColor: index % 2 === 0 ? '#ffffff' : '#f9fafb'
                               }}>
-                                {(() => {
-                                  const firstName = userData.firstName || '';
-                                  const lastName = userData.lastName || '';
-                                  const fullName = firstName && lastName ? `${firstName} ${lastName}` : '';
-                                  return fullName || userData.email || 'N/A';
-                                })()}
-                              </td>
-                              <td style={{
-                                padding: '0.75rem',
-                                borderBottom: '1px solid #e5e7eb',
-                                color: '#000000'
-                              }}>
-                                {userData.email || 'N/A'}
-                              </td>
-                              <td style={{
-                                padding: '0.75rem',
-                                borderBottom: '1px solid #e5e7eb',
-                                color: '#000000'
-                              }}>
-                                {userData.mobile || 'N/A'}
-                              </td>
-                              <td style={{
-                                padding: '0.75rem',
-                                borderBottom: '1px solid #e5e7eb',
-                                fontFamily: 'monospace',
-                                color: '#3b82f6'
-                              }}>
-                                {userData.ownSponsorId || 'N/A'}
-                              </td>
-                              <td style={{
-                                padding: '0.75rem',
-                                borderBottom: '1px solid #e5e7eb',
-                                color: '#000000'
-                              }}>
-                                {userData.referralCount || 0}
-                              </td>
-                              <td style={{
-                                padding: '0.75rem',
-                                borderBottom: '1px solid #e5e7eb',
-                                color: '#6b7280'
-                              }}>
-                                {userData.createdAt ? new Date(userData.createdAt).toLocaleDateString() : 'N/A'}
-                              </td>
-                            </tr>
-                          ))
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb',
+                                  color: '#000000'
+                                }}>
+                                  {(() => {
+                                    const firstName = userData.firstName || '';
+                                    const lastName = userData.lastName || '';
+                                    const fullName = firstName && lastName ? `${firstName} ${lastName}` : '';
+                                    return fullName || userData.email || 'N/A';
+                                  })()}
+                                </td>
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb',
+                                  color: '#000000'
+                                }}>
+                                  {userData.email || 'N/A'}
+                                </td>
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb',
+                                  color: '#000000'
+                                }}>
+                                  {userData.mobile || 'N/A'}
+                                </td>
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb',
+                                  fontFamily: 'monospace',
+                                  color: '#3b82f6'
+                                }}>
+                                  {userData.ownSponsorId || 'N/A'}
+                                </td>
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb',
+                                  color: '#000000'
+                                }}>
+                                  {userData.referralCount || 0}
+                                </td>
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb',
+                                  color: '#6b7280'
+                                }}>
+                                  {userData.createdAt ? new Date(userData.createdAt).toLocaleDateString() : 'N/A'}
+                                </td>
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb'
+                                }}>
+                                  <span
+                                    data-testid={`user-status-${userData._id}`}
+                                    style={{
+                                      padding: '0.25rem 0.5rem',
+                                      borderRadius: '0.25rem',
+                                      fontSize: '0.75rem',
+                                      fontWeight: '600',
+                                      backgroundColor: isUserActive ? '#dcfce7' : '#fef2f2',
+                                      color: isUserActive ? '#166534' : '#dc2626'
+                                    }}
+                                  >
+                                    {isUserActive ? 'Active' : 'Blocked'}
+                                  </span>
+                                </td>
+                                <td style={{
+                                  padding: '0.75rem',
+                                  borderBottom: '1px solid #e5e7eb'
+                                }}>
+                                  {isAdminAccount ? (
+                                    <span style={{
+                                      fontSize: '0.75rem',
+                                      fontWeight: '600',
+                                      color: '#6b7280'
+                                    }}>
+                                      Admin
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={isUpdating}
+                                      data-testid={`button-toggle-user-${userData._id}`}
+                                      onClick={() => handleToggleUserStatus(userData)}
+                                      style={{
+                                        padding: '0.375rem 0.75rem',
+                                        borderRadius: '0.375rem',
+                                        border: 'none',
+                                        fontSize: '0.75rem',
+                                        fontWeight: '600',
+                                        cursor: isUpdating ? 'not-allowed' : 'pointer',
+                                        opacity: isUpdating ? 0.65 : 1,
+                                        backgroundColor: isUserActive ? '#dc2626' : '#16a34a',
+                                        color: '#ffffff'
+                                      }}
+                                    >
+                                      {isUpdating ? 'Updating...' : (isUserActive ? 'Block' : 'Unblock')}
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })
                         )}
                       </tbody>
                     </table>

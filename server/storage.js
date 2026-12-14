@@ -110,7 +110,12 @@ class MongoStorage {
   }
 
   async updateUser(userId, updates) {
-    return await User.findByIdAndUpdate(userId, { ...updates, updatedAt: new Date() }, { new: true });
+    const updated = await User.findByIdAndUpdate(
+      userId,
+      { ...updates, updatedAt: new Date() },
+      { new: true }
+    ).select('-password');
+    return updated ? updated.toObject() : null;
   }
 
   async getUsers() {

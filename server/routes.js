@@ -2,6 +2,7 @@ import { createServer } from "http";
 import { z } from "zod";
 import { getStorage } from "./storage.js";
 import { generateToken, authenticateToken, requireAdmin } from "./auth.js";
+import { createLoginHandler, createUpdateUserStatusHandler } from "./userAccessControl.js";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage.js";
 import { InvestmentService } from "./investmentService.js";
 import { SchedulerService } from "./scheduler.js";
@@ -186,47 +187,7 @@ export async function registerRoutes(app) {
     }
   });
 
-  app.post("/api/auth/login", async (req, res) => {
-    try {
-      const { email, password } = req.body;
-      
-      // Basic validation
-      if (!email || !password) {
-        return res.status(400).json({ error: "Email and password are required" });
-      }
-      const user = await storage.getUserByEmail(email);
-      
-      if (!user) {
-        return res.status(401).json({ error: "Invalid email or password" });
-      }
-
-      const isValidPassword = await storage.verifyPassword(password, user.password);
-      if (!isValidPassword) {
-        return res.status(401).json({ error: "Invalid email or password" });
-      }
-
-      if (!user.isActive) {
-        return res.status(401).json({ error: "Account is disabled" });
-      }
-
-      const token = generateToken(user._id);
-      const { password: _, ...userWithoutPassword } = user.toObject();
-      const userResponse = {
-        ...userWithoutPassword,
-        isAdmin: user.role === 'admin'
-      };
-      
-      res.json({ 
-        success: true, 
-        token, 
-        user: userResponse,
-        message: "Login successful" 
-      });
-    } catch (error) {
-      console.error('Login error:', error);
-      res.status(500).json({ error: "Login failed" });
-    }
-  });
+  app.post("/api/auth/login", createLoginHandler({ storage, generateToken }));
 
   // Get current user
   app.get("/api/auth/me", authenticateToken, async (req, res) => {
@@ -860,6 +821,13 @@ export async function registerRoutes(app) {
       res.status(500).json({ error: "Failed to get users" });
     }
   });
+
+  app.patch(
+    "/api/admin/users/:id/status",
+    authenticateToken,
+    requireAdmin,
+    createUpdateUserStatusHandler({ storage })
+  );
 
   // Debug endpoint to find users with DRI income
   app.get("/api/admin/dri-earners", authenticateToken, requireAdmin, async (req, res) => {
